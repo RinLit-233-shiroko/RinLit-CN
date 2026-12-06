@@ -32,8 +32,13 @@ const thumbUrl = getGalleryThumbUrl(item.image_url, item.width);
 ---
 
 <Pill panel flat class={`gallery-card-shell ${compact ? 'gallery-card-shell--compact' : ''}`}>
-  <article class:list={["gallery-card", { "gallery-card--compact": compact }]} data-gallery-item-id={item.id} style={aspectRatio ? { aspectRatio } : undefined} draggable="false">
-    <img class="gallery-card__image" src={thumbUrl} alt={item.title || 'Gallery image'} loading="lazy" decoding="async" draggable="false" />
+  <article
+    class:list={["gallery-card", { "gallery-card--compact": compact, "is-loaded": !item.width || !item.height }]}
+    data-gallery-item-id={item.id}
+    style={aspectRatio ? { aspectRatio } : undefined}
+    draggable="false"
+  >
+    <img class="gallery-card__image" src={thumbUrl} alt={item.title || 'Gallery image'} width={item.width || undefined} height={item.height || undefined} loading="lazy" decoding="async" draggable="false" onload="this.closest('.gallery-card')?.classList.add('is-loaded')" />
     <div class="gallery-card__text-blur" aria-hidden="true"></div>
     <div class="gallery-card__text-scrim" aria-hidden="true"></div>
     <div class="gallery-card__favorite">
@@ -94,10 +99,30 @@ const thumbUrl = getGalleryThumbUrl(item.image_url, item.width);
     overflow: hidden;
     border-radius: inherit;
     isolation: isolate;
-    background: color-mix(in srgb, var(--surface) 72%, var(--color-primary-100));
+    background:
+      linear-gradient(100deg, transparent 20%, color-mix(in srgb, #ffffff 16%, transparent) 50%, transparent 80%)
+        color-mix(in srgb, var(--surface) 72%, var(--color-primary-100));
+    background-size: 240% 100%;
+    animation: gallery-card-shimmer 1.6s ease-in-out infinite;
     box-shadow:
       0 18px 36px color-mix(in srgb, var(--shadow-color) 18%, transparent),
       inset 0 1px 0 color-mix(in srgb, #ffffff 42%, transparent);
+  }
+
+  .gallery-card.is-loaded {
+    animation: none;
+    background: color-mix(in srgb, var(--surface) 72%, var(--color-primary-100));
+  }
+
+  @keyframes gallery-card-shimmer {
+    from { background-position: 120% 0; }
+    to { background-position: -120% 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gallery-card {
+      animation: none;
+    }
   }
 
   .gallery-card__image {
@@ -107,7 +132,18 @@ const thumbUrl = getGalleryThumbUrl(item.image_url, item.width);
     height: 100%;
     min-height: inherit;
     object-fit: cover;
-    transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1), filter 360ms ease;
+    opacity: 0;
+    transition: opacity 260ms ease, transform 360ms cubic-bezier(0.22, 1, 0.36, 1), filter 360ms ease;
+  }
+
+  .gallery-card.is-loaded .gallery-card__image {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gallery-card__image {
+      transition: none;
+    }
   }
 
   .gallery-card__text-scrim,
@@ -429,22 +465,6 @@ const thumbUrl = getGalleryThumbUrl(item.image_url, item.width);
   }
 </style>
 
-<script is:inline>
-  (function () {
-    var breakpoint = 560;
-    function updateDrag() {
-      var cards = document.querySelectorAll('.gallery-card-shell');
-      var isMobile = window.innerWidth <= breakpoint;
-      for (var i = 0; i < cards.length; i++) {
-        if (isMobile) {
-          cards[i].setAttribute('data-no-drag', '');
-        } else {
-          cards[i].removeAttribute('data-no-drag');
-        }
-      }
-    }
-    updateDrag();
-    window.addEventListener('resize', updateDrag);
-    document.addEventListener('astro:page-load', updateDrag);
-  })();
+<script>
+  import '../../lib/gallery-card.client';
 </script>

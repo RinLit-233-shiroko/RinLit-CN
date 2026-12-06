@@ -775,20 +775,20 @@ const autofillSuggestions = JSON.stringify([
   }
 
   // ======== 初始化 ========
-  async function initGalleryPage() {
+  function initGalleryPage() {
     bindFavoriteButtons();
     initMenus();
     initSearchAutofill();
     fixToolbarStickyPosition();
+
+    // Do not block the page on the favorites request: cards are already visible
+    // and interactive, the like state simply fills in when it arrives.
     const errorBox = document.getElementById('gallery-error');
-    try {
-      await loadFavoriteState();
-    } catch (favoriteError: any) {
-      if (errorBox) {
-        errorBox.textContent = favoriteError?.message || favoriteText.failed;
-        errorBox.hidden = false;
-      }
-    }
+    loadFavoriteState().catch((favoriteError: any) => {
+      if (!errorBox) return;
+      errorBox.textContent = favoriteError?.message || favoriteText.failed;
+      errorBox.hidden = false;
+    });
   }
 
   /** 修正工具栏 sticky 位置 — 解决 Astro View Transitions 前进/后退后

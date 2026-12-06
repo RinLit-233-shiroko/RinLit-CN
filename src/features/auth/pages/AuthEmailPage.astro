@@ -71,6 +71,14 @@ const __ = (key: string) => t(lang, key);
     </button>
   </p>
 
+  <p class="auth-consent">
+    {lang === 'zh-cn' ? (
+      <>继续使用 RinLit 账户即表示你同意<a href={`/${lang}/terms`} target="_blank" rel="noopener noreferrer">《用户协议》</a>和<a href={`/${lang}/privacy/account`} target="_blank" rel="noopener noreferrer">《站点与账户隐私政策》</a>。</>
+    ) : (
+      <>By continuing to use your RinLit account, you agree to the <a href={`/${lang}/terms`} target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a href={`/${lang}/privacy/account`} target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</>
+    )}
+  </p>
+
   <!-- 分隔线 -->
   <div class="auth-modal__divider">
     <span class="auth-modal__divider-line"></span>

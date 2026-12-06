@@ -1,0 +1,171 @@
+---
+import Pill from './Pill.astro';
+import Button from './Button.astro';
+
+interface Props {
+  lang?: string;
+}
+
+const { lang = 'zh-cn' } = Astro.props;
+const isZh = lang === 'zh-cn';
+---
+
+<aside class="policy-notice" id="policy-update-notice" hidden aria-label={isZh ? '政策更新提示' : 'Policy update'}>
+  <Pill panel noDrag class="policy-notice__pill">
+    <div class="policy-notice__body">
+      <div class="policy-notice__copy">
+        <p class="policy-notice__title">{isZh ? '政策已更新' : 'Policies updated'}</p>
+        <p>
+          {isZh
+            ? '《用户协议》和《站点与账户隐私政策》已更新，继续使用即表示你同意更新后的内容。'
+            : 'Our Terms and Privacy Policy have been updated. Continuing to use your account means you accept them.'}
+        </p>
+        <p class="policy-notice__links">
+          <a href={`/${lang}/terms`}>{isZh ? '查看用户协议' : 'Terms of Service'}</a>
+          <a href={`/${lang}/privacy/account`}>{isZh ? '查看隐私政策' : 'Privacy Policy'}</a>
+        </p>
+      </div>
+      <Button
+        flat
+        icon="x"
+        id="policy-notice-close"
+        class="policy-notice__close"
+        type="button"
+        aria-label={isZh ? '关闭提示' : 'Dismiss'}
+      />
+    </div>
+  </Pill>
+</aside>
+
+<script>
+  import { getSession } from '../lib/auth.client';
+
+  const POLICY_VERSION = '2026-12-07';
+  const POLICY_EFFECTIVE_AT = new Date('2026-12-07T00:00:00+08:00').getTime();
+  const STORAGE_KEY = `rinlit:policy-notice:${POLICY_VERSION}`;
+
+  async function updatePolicyNotice() {
+    const notice = document.getElementById('policy-update-notice');
+    if (!notice) return;
+
+    const session = await getSession().catch(() => null);
+    const user = session?.user;
+    if (!user) {
+      notice.hidden = true;
+      return;
+    }
+
+    let dismissed = false;
+    try {
+      dismissed = localStorage.getItem(STORAGE_KEY) === 'dismissed';
+    } catch {
+      dismissed = false;
+    }
+
+    const createdAt = user.created_at ? new Date(user.created_at).getTime() : 0;
+    notice.hidden = dismissed || !createdAt || createdAt >= POLICY_EFFECTIVE_AT;
+
+    document.querySelector<HTMLButtonElement>('#policy-notice-close button')?.addEventListener('click', () => {
+      notice.hidden = true;
+      try {
+        localStorage.setItem(STORAGE_KEY, 'dismissed');
+      } catch {
+        // Storage may be unavailable; the notice simply reappears next visit.
+      }
+    }, { once: true });
+  }
+
+  document.addEventListener('astro:page-load', updatePolicyNotice);
+  window.addEventListener('pageshow', updatePolicyNotice);
+  void updatePolicyNotice();
+</script>
+
+<style is:global>
+  .policy-notice {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 1000;
+    width: min(420px, calc(100vw - 40px));
+  }
+
+  .policy-notice[hidden] {
+    display: none;
+  }
+
+  .policy-notice__pill {
+    width: 100%;
+    --pill-radius: 24px;
+  }
+
+  .policy-notice__body {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    padding: 18px 16px 18px 20px;
+    color: var(--text);
+    font-family: 'Sarasa SC', Geist, sans-serif;
+    line-height: 1.6;
+  }
+
+  .policy-notice__copy {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .policy-notice p {
+    margin: 0;
+    font-size: 15px;
+  }
+
+  .policy-notice__title {
+    margin-bottom: 6px !important;
+    color: var(--text-strong);
+    font-size: 16px !important;
+    font-weight: 700;
+  }
+
+  .policy-notice__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin-top: 8px !important;
+  }
+
+  .policy-notice a {
+    color: var(--color-primary-600);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .policy-notice a:hover {
+    text-decoration: underline;
+  }
+
+  .policy-notice__close,
+  .policy-notice__close :global(.btn) {
+    flex: none;
+    width: 36px;
+  }
+
+  .policy-notice__close :global(.btn) {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    color: var(--text-muted);
+  }
+
+  .policy-notice__close:hover :global(.btn) {
+    color: var(--text-strong);
+  }
+
+  @media (max-width: 768px) {
+    .policy-notice {
+      left: 12px;
+      right: 12px;
+      bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+      width: auto;
+    }
+  }
+</style>

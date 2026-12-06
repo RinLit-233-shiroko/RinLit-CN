@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database, GalleryItemModerationRequestStatus, GalleryItemModerationRequestType, GalleryItemStatus } from "./database.types";
+import { fetchPublishedGalleryItems as queryPublishedGalleryItems } from './gallery.queries';
 
 export const GALLERY_BUCKET = 'gallery';
 export const GALLERY_MAX_FILE_SIZE = 5 * 1024 * 1024;
@@ -135,15 +136,7 @@ export async function fetchGalleryTagSuggestions(limit = 100) {
 }
 
 export async function fetchPublishedGalleryItems(limit?: number) {
-  const supabase = getClient();
-  let query = supabase
-    .from('gallery_items')
-    .select('id,title,description,image_url,width,height,created_at,user_id,status,gallery_item_tags(gallery_tags(id,name)),gallery_favorites(count)')
-    .eq('status', 'PUBLISHED')
-    .order('created_at', { ascending: false });
-
-  if (limit && limit > 0) query = query.limit(limit);
-  return await query;
+  return await queryPublishedGalleryItems(getClient(), limit);
 }
 
 export async function fetchMyGalleryFavoriteItemIds(userId: string, galleryItemIds: string[]) {

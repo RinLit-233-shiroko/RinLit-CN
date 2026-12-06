@@ -36,10 +36,18 @@ const resolvedHref = to ? getRelativeLocaleUrl(Astro.currentLocale!, to) : href;
 const Tag = resolvedHref ? 'a' : 'button';
 const isIconOnly = !Astro.slots.has('default');
 const svgHtml = getIcon(icon, 18);
+const isDisabled = Tag === 'button' && attrs.disabled !== undefined && attrs.disabled !== false;
+const ariaDisabled = Tag === 'a' && isDisabled ? 'true' : undefined;
 ---
 
 <Pill primary={primary} flat={flat} id={id} class={className}>
-  <Tag href={resolvedHref} class={`btn ${isIconOnly ? 'btn--icon-only' : ''}`} {...attrs}>
+  <Tag
+    href={resolvedHref}
+    class={`btn ${isIconOnly ? 'btn--icon-only' : ''}`}
+    aria-disabled={ariaDisabled}
+    disabled={Tag === 'button' ? isDisabled : undefined}
+    {...attrs}
+  >
     {svgHtml && (
       <span class="btn__icon">
         <span set:html={svgHtml} />
@@ -71,6 +79,11 @@ const svgHtml = getIcon(icon, 18);
     -webkit-user-drag: none;
     user-drag: none;
     user-select: none;
+  }
+
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
   }
 
   /* ======== primary 文字色 ======== */

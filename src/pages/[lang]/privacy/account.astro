@@ -1,0 +1,34 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { Content } from '../../../../public/privacy/account.md';
+import markdown from '../../../../public/privacy/account.md?raw';
+import { locales } from '../../../i18n/index';
+export const prerender = true;
+
+export function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang } }));
+}
+const { lang = 'zh-cn' } = Astro.params;
+---
+
+<BaseLayout lang={lang} title="RinLit 站点与账户隐私政策">
+  <article class="policy-document">
+    {markdown.includes('【填写') && <p role="status">本文为待完善草稿，部分保存期限及服务区域尚待确认。</p>}
+    {lang !== 'zh-cn' && <p lang="en">This policy is currently available in Simplified Chinese.</p>}
+    <Content />
+    <p><a href="/privacy/account.md" download>下载 Markdown 原文</a></p>
+  </article>
+</BaseLayout>
+
+<style>
+  .policy-document { max-width: 800px; margin: 0 auto; padding: 140px 24px 60px; color: var(--text); overflow-wrap: anywhere; line-height: 1.85; }
+  .policy-document :global(h1) { font-size: clamp(28px, 5vw, 40px); line-height: 1.3; margin-bottom: 24px; }
+  .policy-document :global(h2) { font-size: 23px; margin: 40px 0 14px; }
+  .policy-document :global(h3) { font-size: 18px; margin: 24px 0 12px; }
+  .policy-document :global(p), .policy-document :global(ul), .policy-document :global(ol) { margin: 12px 0; }
+  .policy-document :global(ul) { list-style: disc; padding-left: 24px; }
+  .policy-document :global(ol) { list-style: decimal; padding-left: 24px; }
+  .policy-document :global(a) { color: var(--color-primary-600); text-decoration: underline; }
+  .policy-document :global(table) { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+  .policy-document :global(th), .policy-document :global(td) { padding: 10px; border: 1px solid var(--border); }
+</style>

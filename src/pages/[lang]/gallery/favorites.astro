@@ -9,7 +9,7 @@ import AutofillMenu from '../../../components/AutofillMenu.astro';
 import NavigationBar from '../../../components/NavigationBar.astro';
 import GalleryImageCard from '../../../components/gallery/GalleryImageCard.astro';
 import GalleryItemModal from '../../../components/gallery/GalleryItemModal.astro';
-import { fetchPublishedGalleryItems } from '../../../lib/gallery.client';
+import { fetchPublishedGalleryItems } from '../../../lib/gallery.queries';
 import { createServerClient } from '../../../lib/supabase';
 import { getIcon } from '../../../utils/icons';
 
@@ -21,7 +21,7 @@ const isZh = lang === 'zh-cn';
 const heartOutlineIcon = getIcon('heart', 18);
 const heartFilledIcon = getIcon('heart', 18, 'filled');
 const supabase = createServerClient();
-const galleryResult = await fetchPublishedGalleryItems();
+const galleryResult = await fetchPublishedGalleryItems(supabase);
 const contributorIds = Array.from(new Set(((galleryResult.data || []) as any[]).map((row) => row.user_id).filter(Boolean)));
 const contributorProfilesResult = contributorIds.length
   ? await supabase.from('profiles').select('id,display_name').in('id', contributorIds)

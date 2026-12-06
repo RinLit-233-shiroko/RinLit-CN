@@ -146,6 +146,12 @@ const icons = {
           <h2 class="panel-title">{__('auth.emailPassword')}</h2>
 
           <div class="settings-list">
+            <SettingsCard asRow href={`/${lang}/privacy/account`}>
+              <span class="row-copy"><strong>{isZh ? '账户隐私政策' : 'Account privacy policy'}</strong></span>
+            </SettingsCard>
+            <SettingsCard asRow href={`/${lang}/account/delete`}>
+              <span class="row-copy"><strong>{isZh ? '注销账户' : 'Delete account'}</strong><small>{isZh ? '撤回同意并停止使用此账户' : 'Withdraw consent and stop using this account'}</small></span>
+            </SettingsCard>
             <SettingsCard asRow href={`/${lang}/account/change-email`}>
               <div class="card-icon" set:html={icons.mail}></div>
               <span class="row-copy">

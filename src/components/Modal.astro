@@ -256,6 +256,7 @@ const { id = 'modal', title = '', class: cardClass = '', ariaLabel = '' } = Astr
       if (!el) return;
       const titleEl = el.querySelector('.modal__topbar-title');
       if (titleEl) titleEl.textContent = title;
+      el.setAttribute('aria-label', title);
     }
 
     /** 切换到指定页面 */

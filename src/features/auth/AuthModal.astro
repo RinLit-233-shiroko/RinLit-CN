@@ -372,6 +372,27 @@ const __ = (key: string) => t(lang, key);
   .auth-modal__github-btn :global(.btn) {
     gap: 10px;
   }
+
+  .auth-consent {
+    margin: 2px 0 0;
+    color: var(--text-muted);
+    font-family: 'Sarasa SC', Geist, sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.45;
+    text-align: center;
+  }
+
+  .auth-consent a {
+    color: var(--color-primary-600);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .auth-consent a:hover {
+    color: var(--color-primary-500);
+    text-decoration: underline;
+  }
 </style>
 
 <script>

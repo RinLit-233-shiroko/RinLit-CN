@@ -45,6 +45,8 @@ const navItems = [
 
       <div class="footer-bottom">
         <div class="footer-legal">
+          <a class="footer-filing" href={`/${lang || 'zh-cn'}/terms`}>{lang === 'en' ? 'Terms of Service' : '用户协议'}</a>
+          <a class="footer-filing" href={`/${lang || 'zh-cn'}/privacy/account`}>{lang === 'en' ? 'Site & account privacy' : '站点与账户隐私'}</a>
           <p class="footer-copy">
           {__('footer.copyright').replace('{year}', String(year))}
           </p>

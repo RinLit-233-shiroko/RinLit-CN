@@ -21,6 +21,18 @@ export async function signUp(email: string, password: string, displayName?: stri
     return await supabase.auth.signUp({ email, password, options });
 }
 
+export async function accountDeletionAvailable() {
+    try {
+        const response = await fetch('/api/account/delete.json', {
+            headers: { 'Cache-Control': 'no-store' },
+        });
+        const result = await response.json().catch(() => null);
+        return response.ok && result?.available === true;
+    } catch {
+        return false;
+    }
+}
+
 export async function signIn(email: string, password: string) {
     const supabase = getClient();
     return await supabase.auth.signInWithPassword({ email, password });
@@ -100,6 +112,33 @@ export async function getUser() {
     const supabase = getClient();
     const { data: { user }, error } = await supabase.auth.getUser();
     return { user, error };
+}
+
+export async function requestAccountDeletion(code: string) {
+    const supabase = getClient();
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error('请先登录，再注销账户。');
+    const response = await fetch('/api/account/delete.json', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ code, confirmation: 'DELETE MY ACCOUNT' }),
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result?.deleted) {
+        throw new Error(result?.error || '账户注销未完成，请稍后重试。');
+    }
+    return result;
+}
+
+export async function sendAccountDeletionCode() {
+    const supabase = getClient();
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user?.email) throw new Error('请先登录，再注销账户。');
+    const { error } = await supabase.auth.signInWithOtp({
+        email: user.email,
+        options: { shouldCreateUser: false },
+    });
+    if (error) throw error;
 }
 
 export async function getUserRoles(userId: string) {

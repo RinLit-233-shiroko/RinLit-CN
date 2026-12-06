@@ -1,0 +1,309 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import AccountActionPage from '../../../components/account/AccountActionPage.astro';
+import Button from '../../../components/Button.astro';
+import Input from '../../../components/Input.astro';
+import { t, locales } from '../../../i18n/index';
+
+export const prerender = true;
+export function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang } }));
+}
+
+const { lang = 'zh-cn' } = Astro.params;
+const __ = (key: string) => t(lang, key);
+const isZh = lang === 'zh-cn';
+---
+
+<BaseLayout lang={lang} title={__('auth.account')}>
+  <AccountActionPage
+    lang={lang}
+    section={isZh ? '账户设置' : 'Account settings'}
+    title={isZh ? '注销账户' : 'Delete account'}
+  >
+    <div class="delete-impact">
+      <p>{isZh ? '注销后无法恢复，并将永久删除：' : 'This action is permanent and cannot be undone.'}</p>
+      <ul>
+        <li>{isZh ? '本站及下辖业务中的账户资料与账户权限' : 'Account data and permissions across this site and its services'}</li>
+        <li>{isZh ? '本站及下辖业务中的内容、记录与关联数据' : 'Content, records, and related data on this site and its services'}</li>
+        <li>{isZh ? '登录方式及第三方身份绑定' : 'Sign-in methods and linked identities'}</li>
+      </ul>
+      <p class="delete-impact__note">
+        {isZh ? '你设备上的本地文件不会被删除。' : 'Files stored on your device are not affected.'}
+      </p>
+    </div>
+
+    <form class="account-action-form" id="delete-account-form">
+      <div class="delete-code-row">
+        <Input
+          type="text"
+          name="code"
+          id="delete-code"
+          label={isZh ? '邮箱验证码' : 'Email verification code'}
+          placeholder={isZh ? '请输入验证码' : 'Enter the verification code'}
+          inputmode="numeric"
+          pattern="[0-9]{6,10}"
+          maxlength={10}
+          autocomplete="one-time-code"
+          flat
+          required
+        />
+
+        <Button flat type="button" class="delete-code-send" id="delete-send-code" disabled>
+          <span>{isZh ? '发送验证码' : 'Send verification code'}</span>
+        </Button>
+      </div>
+
+      <label class="delete-confirm">
+        <input type="checkbox" name="confirmation" id="delete-confirm" required />
+        <span>{isZh ? '我确认永久删除此账户。' : 'I understand this account will be permanently deleted.'}</span>
+      </label>
+
+      <p class="account-action-state" id="delete-status" role="status">{isZh ? '正在读取账户…' : 'Loading account…'}</p>
+      <p class="account-action-message" id="delete-message" role="status"></p>
+
+      <Button flat type="submit" class="account-action-submit account-action-submit--danger" id="delete-submit" disabled>
+        <span>{isZh ? '永久删除账户' : 'Delete account permanently'}</span>
+      </Button>
+    </form>
+  </AccountActionPage>
+</BaseLayout>
+
+<script is:inline define:vars={{
+  __DELETE_I18N: JSON.stringify({
+    loading: isZh ? '正在读取账户…' : 'Loading account…',
+    signedOut: isZh ? '请先登录，再注销账户。' : 'Sign in to delete this account.',
+    failed: isZh ? '暂时无法读取账户，请稍后重试。' : 'Unable to load this account. Please try later.',
+    unavailable: isZh ? '自助注销暂未开放，请联系 RinLit。' : 'Self-service deletion is not available yet. Contact RinLit.',
+    defaultError: isZh ? '操作失败，请稍后重试。' : 'Something went wrong. Please try again.',
+    deleting: isZh ? '删除中…' : 'Deleting…',
+    delete: isZh ? '永久删除账户' : 'Delete account permanently',
+    deleted: isZh ? '账户已注销。' : 'Your account has been deleted.',
+    codeSent: isZh ? '验证码已发送，请检查邮箱。' : 'Verification code sent. Check your email.',
+  })
+}}>
+  window.__DELETE_I18N = JSON.parse(__DELETE_I18N);
+</script>
+
+<script>
+  import { accountDeletionAvailable, getUser, requestAccountDeletion, sendAccountDeletionCode, signOut } from '../../../lib/auth.client';
+
+  const text = (window as any).__DELETE_I18N || {};
+
+  function initAccountDeletion() {
+    const page = document.getElementById('account-action-card') as HTMLElement | null;
+    const form = document.getElementById('delete-account-form') as HTMLFormElement | null;
+    const identity = document.getElementById('delete-status');
+    const message = document.getElementById('delete-message');
+    const submitButton = form?.querySelector<HTMLButtonElement>('#delete-submit button');
+    const sendButton = form?.querySelector<HTMLButtonElement>('#delete-send-code button');
+    const confirmInput = form?.querySelector<HTMLInputElement>('#delete-confirm');
+    if (!page || !form || !identity || !message || !submitButton || !sendButton || !confirmInput || form.dataset.initialized) return;
+    form.dataset.initialized = 'true';
+    let deleting = false;
+    let sending = false;
+
+    function setMessage(value: string, type = 'neutral') {
+      message.textContent = value;
+      message.setAttribute('data-type', type);
+    }
+
+    function setStatus(value: string, type = 'neutral') {
+      identity.textContent = value;
+      identity.hidden = !value;
+      identity.setAttribute('data-type', type);
+    }
+
+    async function loadAccount() {
+      sendButton.disabled = true;
+      submitButton.disabled = true;
+      setStatus(text.loading);
+      try {
+        const { user, error } = await getUser();
+        if (!form!.isConnected) return;
+        if (error || !user?.email) {
+          setStatus(text.signedOut, 'error');
+          document.dispatchEvent(new CustomEvent('auth:open'));
+          return;
+        }
+        const available = await accountDeletionAvailable();
+        if (!form!.isConnected) return;
+        page.hidden = false;
+        if (!available) {
+          setStatus(text.unavailable, 'error');
+          return;
+        }
+        setStatus('');
+        sendButton.disabled = false;
+        submitButton.disabled = !confirmInput.checked;
+      } catch {
+        if (!form!.isConnected) return;
+        setStatus(text.failed, 'error');
+      }
+    }
+
+    document.addEventListener('auth:signed-in', loadAccount);
+    document.addEventListener('astro:before-swap', () => document.removeEventListener('auth:signed-in', loadAccount), { once: true });
+    void loadAccount();
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (deleting || !form.reportValidity()) return;
+      deleting = true;
+      submitButton.disabled = true;
+      setMessage('');
+      try {
+        const code = String(new FormData(form).get('code') || '').trim();
+        await requestAccountDeletion(code);
+        await signOut().catch(() => undefined);
+        form.hidden = true;
+        setMessage(text.deleted, 'success');
+      } catch (error) {
+        setMessage(error instanceof Error ? error.message : text.defaultError, 'error');
+        deleting = false;
+        submitButton.disabled = false;
+      }
+    });
+
+    sendButton.addEventListener('click', async () => {
+      if (sending || deleting) return;
+      sending = true;
+      sendButton.disabled = true;
+      setMessage('');
+      try {
+        await sendAccountDeletionCode();
+        setMessage(text.codeSent, 'success');
+      } catch (error) {
+        setMessage(error instanceof Error ? error.message : text.defaultError, 'error');
+      } finally {
+        sending = false;
+        sendButton.disabled = false;
+      }
+    });
+
+    confirmInput.addEventListener('change', () => {
+      submitButton.disabled = deleting || !confirmInput.checked;
+    });
+  }
+
+  document.addEventListener('astro:page-load', initAccountDeletion);
+  initAccountDeletion();
+</script>
+
+<style>
+  .delete-impact {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 22px;
+    padding: 16px;
+    border: 1px solid color-mix(in srgb, #dc2626 24%, var(--border));
+    border-radius: 10px;
+    background: color-mix(in srgb, #dc2626 5%, var(--surface));
+  }
+
+  .delete-impact p {
+    margin: 0;
+    color: var(--text-strong);
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .delete-impact ul {
+    margin: 0;
+    padding-left: 20px;
+    list-style: disc;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.6;
+  }
+
+  .delete-impact .delete-impact__note {
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .account-action-form {
+    display: grid;
+    gap: 16px;
+  }
+
+  .delete-code-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 12px;
+  }
+
+  .delete-code-send,
+  .delete-code-send :global(.btn) {
+    width: auto;
+  }
+
+  .delete-code-send :global(.btn) {
+    height: 44px;
+    padding: 0 18px;
+    font-size: 15px;
+  }
+
+  .delete-confirm {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+    cursor: pointer;
+  }
+
+  .delete-confirm input {
+    width: 16px;
+    height: 16px;
+    margin: 2px 0 0;
+    flex: none;
+    accent-color: #dc2626;
+  }
+
+  .account-action-message {
+    min-height: 20px;
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .account-action-message[data-type='success'] { color: #059669; }
+  .account-action-message[data-type='error'] { color: #dc2626; }
+
+  .account-action-state {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .account-action-state[data-type='error'] { color: #dc2626; }
+  .account-action-state[hidden] { display: none; }
+
+  .account-action-submit,
+  .account-action-submit :global(.btn) {
+    width: 100%;
+  }
+
+  .account-action-submit--danger :global(.btn) {
+    color: #dc2626;
+  }
+
+  @media (max-width: 480px) {
+    .delete-code-row {
+      gap: 8px;
+    }
+
+    .delete-code-send :global(.btn) {
+      padding: 0 14px;
+      font-size: 14px;
+    }
+  }
+</style>

@@ -44,82 +44,94 @@ const getContributorLabel = (item: GalleryItemLike) => {
 
 const getFavoriteCount = (item: GalleryItemLike) => item.favorite_count ?? item.favoriteCount ?? 0;
 const getPreviewUrl = (item: GalleryItemLike) => getGalleryThumbUrl(item.image_url, item.width, 1280);
+
+// Rendering every panel in the SSR HTML made the gallery document ~800KB and
+// made client-side navigation to it feel slow. One reusable panel is shipped and
+// filled on open from this lightweight data instead.
+const modalItemsJson = JSON.stringify(
+  items.map((item) => ({
+    id: item.id,
+    title: item.title || '',
+    description: item.description || '',
+    previewUrl: getPreviewUrl(item),
+    imageUrl: item.image_url,
+    width: item.width || '',
+    height: item.height || '',
+    contributor: getContributorLabel(item),
+    createdAt: item.created_at || '',
+    tags: (item.tags || []).map((tag) => tag.name),
+    favoriteCount: getFavoriteCount(item),
+  })),
+).replace(/</g, '\\u003c');
 ---
 
 <Modal id="gallery-item-modal" title="" class="gallery-item-modal" ariaLabel="Gallery item detail">
   <div class="gallery-item-modal__viewport">
-    {items.map((item) => {
-      const contributor = getContributorLabel(item);
-      const tags = item.tags || [];
-      const favoriteCount = getFavoriteCount(item);
+    <article
+      class="gallery-item-modal__panel"
+      data-gallery-modal-item=""
+      data-image-width=""
+      data-image-height=""
+      hidden
+    >
+      <section class="gallery-item-modal__media" aria-label="Gallery image">
+        <img data-gallery-modal-image src="" alt="Gallery image" loading="lazy" decoding="async" />
+      </section>
+      <section class="gallery-item-modal__details">
+        <header class="gallery-item-modal__author">
+          <div class="gallery-item-modal__avatar" aria-hidden="true" set:html={userIcon}></div>
+          <strong data-gallery-modal-contributor></strong>
+        </header>
 
-      return (
-        <article
-          class="gallery-item-modal__panel"
-          data-gallery-modal-item={item.id}
-          data-image-width={item.width || ''}
-          data-image-height={item.height || ''}
-          hidden
-        >
-          <section class="gallery-item-modal__media" aria-label={item.title || 'Gallery image'}>
-            <img data-gallery-modal-image src={getPreviewUrl(item)} alt={item.title || 'Gallery image'} loading="lazy" decoding="async" />
-          </section>
-          <section class="gallery-item-modal__details">
-            <header class="gallery-item-modal__author">
-              <div class="gallery-item-modal__avatar" aria-hidden="true" set:html={userIcon}></div>
-              <strong>{contributor}</strong>
-            </header>
+        <div class="gallery-item-modal__copy">
+          <strong class="gallery-item-modal__title" data-gallery-modal-title></strong>
+          <p data-gallery-modal-desc></p>
+        </div>
 
-            <div class="gallery-item-modal__copy">
-              <strong class="gallery-item-modal__title">{item.title || 'Untitled'}</strong>
-              {item.description ? <p>{item.description}</p> : <p class="gallery-item-modal__muted">暂无详情</p>}
+        <div class="gallery-item-modal__tags" aria-label="Tags" data-gallery-modal-tags></div>
+
+        <footer class="gallery-item-modal__meta">
+          <time data-gallery-modal-date="" data-gallery-modal-time></time>
+          <div class="gallery-item-modal__actions">
+            <Button icon="external-link" flat class="gallery-item-modal__share" type="button" aria-label="分享" title="分享" data-gallery-share="" data-gallery-share-title="" />
+            <div class="gallery-item-modal__more-wrap">
+              <Button icon="dots" flat class="gallery-item-modal__more" type="button" aria-label="更多" data-gallery-more="" />
+              <Menu id="more-menu-gallery-item" class="gallery-item-modal__more-menu" zIndex={1000}>
+                <MenuItem icon="download" data-gallery-download="" data-gallery-download-url="">
+                  下载原图
+                </MenuItem>
+                <MenuItem icon="id">
+                  复制 Gallery Item ID
+                </MenuItem>
+              </Menu>
             </div>
+          </div>
+        </footer>
 
-            <div class="gallery-item-modal__tags" aria-label="Tags">
-              {tags.length > 0 ? tags.map((tag) => <span><span class="gallery-item-modal__tag-icon" aria-hidden="true" set:html={tagIcon}></span>{tag.name}</span>) : <span class="gallery-item-modal__muted">No tags</span>}
-            </div>
+        <div class="gallery-item-modal__spacer"></div>
 
-            <footer class="gallery-item-modal__meta">
-              <time data-gallery-modal-date={item.created_at || ''}>{item.created_at || ''}</time>
-              <div class="gallery-item-modal__actions">
-                <Button icon="external-link" flat class="gallery-item-modal__share" type="button" aria-label="分享" title="分享" data-gallery-share={item.id} data-gallery-share-title={item.title || 'RinLit Gallery'} />
-                <div class="gallery-item-modal__more-wrap">
-                  <Button icon="dots" flat class="gallery-item-modal__more" type="button" aria-label="更多" data-gallery-more={item.id} />
-                  <Menu id={`more-menu-${String(item.id).replace(/-/g, '_')}`} class="gallery-item-modal__more-menu" zIndex={1000}>
-                    <MenuItem icon="download" data-gallery-download={item.id} data-gallery-download-url={item.image_url}>
-                      下载原图
-                    </MenuItem>
-                    <MenuItem icon="id">
-                      复制 Gallery Item ID
-                    </MenuItem>
-                  </Menu>
-                </div>
-              </div>
-            </footer>
-
-            <div class="gallery-item-modal__spacer"></div>
-
-            <div class="gallery-item-modal__favorite">
-              <Button
-                icon="heart"
-                flat
-                class="gallery-item-modal__favorite-button"
-                type="button"
-                data-gallery-favorite={item.id}
-                data-gallery-favorite-count={favoriteCount}
-                aria-pressed="false"
-                aria-label="收藏"
-                title="收藏"
-              >
-                <span class="gallery-item-modal__favorite-count" data-count={favoriteCount}>{favoriteCount}</span>
-              </Button>
-            </div>
-          </section>
-        </article>
-      );
-    })}
+        <div class="gallery-item-modal__favorite">
+          <Button
+            icon="heart"
+            flat
+            class="gallery-item-modal__favorite-button"
+            type="button"
+            data-gallery-favorite=""
+            data-gallery-favorite-count="0"
+            aria-pressed="false"
+            aria-label="收藏"
+            title="收藏"
+          >
+            <span class="gallery-item-modal__favorite-count" data-count="0">0</span>
+          </Button>
+        </div>
+      </section>
+    </article>
   </div>
 </Modal>
+
+<script is:inline type="application/json" id="gallery-modal-items" set:html={modalItemsJson} />
+<script is:inline type="application/json" id="gallery-modal-tag-icon" set:html={JSON.stringify(tagIcon)} />
 
 <style>
   :global(.modal__card.gallery-item-modal) {
@@ -527,25 +539,138 @@ const getPreviewUrl = (item: GalleryItemLike) => getGalleryThumbUrl(item.image_u
     }
   }
 
+  type GalleryModalItem = {
+    id: string;
+    title: string;
+    description: string;
+    previewUrl: string;
+    imageUrl: string;
+    width: number | string;
+    height: number | string;
+    contributor: string;
+    createdAt: string;
+    tags: string[];
+    favoriteCount: number;
+  };
+
+  let galleryModalItems: GalleryModalItem[] | null = null;
+  const galleryTagIcon = (() => {
+    try {
+      return JSON.parse(document.getElementById('gallery-modal-tag-icon')?.textContent || '""') as string;
+    } catch {
+      return '';
+    }
+  })();
+
+  function getGalleryModalItems() {
+    if (galleryModalItems) return galleryModalItems;
+    try {
+      const el = document.getElementById('gallery-modal-items');
+      galleryModalItems = el ? (JSON.parse(el.textContent || '[]') as GalleryModalItem[]) : [];
+    } catch {
+      galleryModalItems = [];
+    }
+    return galleryModalItems;
+  }
+
+  function fillGalleryModal(panel: HTMLElement, item: GalleryModalItem) {
+    panel.dataset.galleryModalItem = item.id;
+    panel.dataset.imageWidth = String(item.width || '');
+    panel.dataset.imageHeight = String(item.height || '');
+
+    const image = panel.querySelector<HTMLImageElement>('img[data-gallery-modal-image]');
+    if (image) {
+      image.src = item.previewUrl;
+      image.alt = item.title || 'Gallery image';
+    }
+
+    const setText = (selector: string, value: string) => {
+      const el = panel.querySelector<HTMLElement>(selector);
+      if (el) el.textContent = value;
+    };
+    setText('[data-gallery-modal-contributor]', item.contributor);
+    setText('[data-gallery-modal-title]', item.title || 'Untitled');
+
+    const desc = panel.querySelector<HTMLElement>('[data-gallery-modal-desc]');
+    if (desc) {
+      desc.textContent = item.description || '暂无详情';
+      desc.classList.toggle('gallery-item-modal__muted', !item.description);
+    }
+
+    const tags = panel.querySelector<HTMLElement>('[data-gallery-modal-tags]');
+    if (tags) {
+      tags.replaceChildren();
+      if (item.tags.length) {
+        for (const name of item.tags) {
+          const span = document.createElement('span');
+          const icon = document.createElement('span');
+          icon.className = 'gallery-item-modal__tag-icon';
+          icon.setAttribute('aria-hidden', 'true');
+          icon.innerHTML = galleryTagIcon;
+          span.append(icon, document.createTextNode(name));
+          tags.append(span);
+        }
+      } else {
+        const empty = document.createElement('span');
+        empty.className = 'gallery-item-modal__muted';
+        empty.textContent = 'No tags';
+        tags.append(empty);
+      }
+    }
+
+    const time = panel.querySelector<HTMLTimeElement>('[data-gallery-modal-time]');
+    if (time) {
+      time.dataset.galleryModalDate = item.createdAt;
+      time.textContent = formatGalleryModalDate(item.createdAt);
+    }
+
+    const share = panel.querySelector<HTMLElement>('[data-gallery-share]');
+    if (share) {
+      share.setAttribute('data-gallery-share', item.id);
+      share.setAttribute('data-gallery-share-title', item.title || 'RinLit Gallery');
+    }
+
+    const more = panel.querySelector<HTMLElement>('[data-gallery-more]');
+    if (more) more.setAttribute('data-gallery-more', item.id);
+
+    const download = panel.querySelector<HTMLElement>('[data-gallery-download]');
+    if (download) {
+      download.setAttribute('data-gallery-download', item.id);
+      download.setAttribute('data-gallery-download-url', item.imageUrl);
+    }
+
+    const favorite = panel.querySelector<HTMLButtonElement>('[data-gallery-favorite]');
+    if (favorite) {
+      favorite.setAttribute('data-gallery-favorite', item.id);
+      favorite.setAttribute('data-gallery-favorite-count', String(item.favoriteCount));
+      const count = favorite.querySelector<HTMLElement>('[data-gallery-favorite-count]');
+      if (count) {
+        count.setAttribute('data-count', String(item.favoriteCount));
+        count.textContent = String(item.favoriteCount);
+      }
+    }
+  }
+
   function openGalleryItemModal(itemId: string) {
     (window as any).__initModals?.();
     const modal = (window as any).__modals?.['gallery-item-modal'];
     const root = document.getElementById('gallery-item-modal');
     if (!modal || !root || !itemId) return;
 
-    const panels = root.querySelectorAll<HTMLElement>('[data-gallery-modal-item]');
-    const activePanel = root.querySelector<HTMLElement>(`[data-gallery-modal-item="${CSS.escape(itemId)}"]`);
-    if (!activePanel) return;
+    const item = getGalleryModalItems().find((entry) => entry.id === itemId);
+    if (!item) return;
 
-    panels.forEach((panel) => {
-      panel.hidden = panel !== activePanel;
-    });
+    const panel = root.querySelector<HTMLElement>('[data-gallery-modal-item]');
+    if (!panel) return;
 
-    root.querySelectorAll<HTMLTimeElement>('[data-gallery-modal-date]').forEach((time) => {
-      time.textContent = formatGalleryModalDate(time.dataset.galleryModalDate || '');
-    });
+    fillGalleryModal(panel, item);
+    panel.hidden = false;
 
-    setGalleryModalSize(activePanel);
+    if (typeof (window as any).__gallerySyncFavoriteButtons === 'function') {
+      (window as any).__gallerySyncFavoriteButtons();
+    }
+
+    setGalleryModalSize(panel);
     modal.open();
   }
 

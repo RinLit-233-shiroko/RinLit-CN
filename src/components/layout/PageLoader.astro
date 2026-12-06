@@ -20,6 +20,10 @@
     document.documentElement.style.setProperty('--page-transition-origin-y', `${originY}px`);
   }
 
+  function prefersReducedMotion() {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
   document.addEventListener('astro:before-preparation', (event) => {
     const originalLoader = event.loader;
 
@@ -28,14 +32,25 @@
       document.documentElement.classList.remove('is-route-entering');
       setTransitionOrigin();
       document.documentElement.classList.add('is-route-leaving');
-      await wait(leaveDuration);
-      getLoader()?.classList.add('is-visible');
+
+      // Run the navigation request and the 300ms leave animation concurrently,
+      // so the transition overlaps the network round-trip instead of adding to
+      // it. The loader is only shown if the wait is long enough to notice.
+      const reduced = prefersReducedMotion();
+      const loaderTimer = reduced ? 0 : window.setTimeout(() => getLoader()?.classList.add('is-visible'), leaveDuration);
+
       try {
-        await originalLoader();
+        const [navigation] = await Promise.all([
+          originalLoader(),
+          reduced ? Promise.resolve() : wait(leaveDuration),
+        ]);
+        return navigation;
       } catch (error) {
         document.documentElement.classList.remove('is-route-leaving');
         getLoader()?.classList.remove('is-visible');
         throw error;
+      } finally {
+        if (loaderTimer) window.clearTimeout(loaderTimer);
       }
     };
   });

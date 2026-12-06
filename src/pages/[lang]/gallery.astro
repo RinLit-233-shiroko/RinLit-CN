@@ -348,6 +348,10 @@ const autofillSuggestions = JSON.stringify([
     });
   }
 
+  // 弹窗面板是复用的单一面板，打开时用最新数据填充，
+  // 需要把当前收藏态重新同步到这个新按钮上。
+  (window as any).__gallerySyncFavoriteButtons = syncFavoriteButtons;
+
   // ======== 工具栏：搜索 / 排序 / 筛选 ========
   type GalleryItemData = {
     id: string;

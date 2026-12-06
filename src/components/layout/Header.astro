@@ -533,7 +533,7 @@ const isActive = (href: string) => {
 
         function closeDropdowns(dd) {
           if (!dd) return;
-          Menu_close(dd);
+          window.Menu_close?.(dd);
         }
 
         document.addEventListener('click', function (e) {
@@ -547,8 +547,8 @@ const isActive = (href: string) => {
             } else {
               // 关闭用户菜单后再打开 settings
               var um = document.getElementById('user-menu-dropdown');
-              if (um?.classList.contains('is-open')) Menu_close(um);
-              Menu_open(dd, btn);
+              if (um?.classList.contains('is-open')) window.Menu_close?.(um);
+              window.Menu_open?.(dd, btn);
             }
             return;
           }
@@ -748,7 +748,7 @@ const isActive = (href: string) => {
     currentUserLabel = '';
     updateAuthUI();
     const userMenu = document.getElementById('user-menu-dropdown');
-    if (userMenu && Menu_close) Menu_close(userMenu);
+    if (userMenu) window.Menu_close?.(userMenu);
     if (isAccountPath()) {
       window.location.href = '/' + getCurrentLang();
     }
@@ -765,12 +765,12 @@ const isActive = (href: string) => {
       const userMenu = document.getElementById('user-menu-dropdown');
       if (!userMenu) return;
       if (userMenu.classList.contains('is-open')) {
-        Menu_close(userMenu);
+        window.Menu_close?.(userMenu);
       } else {
         // 关闭 settings 菜单后再打开用户菜单
         const settings = document.getElementById('settings-menu');
-        if (settings?.classList.contains('is-open')) Menu_close(settings);
-        Menu_open(userMenu, userBtn as HTMLElement);
+        if (settings?.classList.contains('is-open')) window.Menu_close?.(settings);
+        window.Menu_open?.(userMenu, userBtn as HTMLElement);
       }
       return;
     }
@@ -798,7 +798,7 @@ const isActive = (href: string) => {
     // Close user dropdown when clicking outside
     if (!target.closest('#user-menu-dropdown') && !target.closest('#auth-btn-user')) {
       const userMenu = document.getElementById('user-menu-dropdown');
-      if (userMenu?.classList.contains('is-open')) Menu_close(userMenu);
+      if (userMenu?.classList.contains('is-open')) window.Menu_close?.(userMenu);
     }
   });
 </script>

@@ -4,6 +4,7 @@ import Button from '../Button.astro';
 import Menu from '../Menu.astro';
 import MenuItem from '../MenuItem.astro';
 import { getIcon } from '../../utils/icons';
+import { getGalleryThumbUrl } from '../../lib/gallery-images';
 
 interface TagLike {
   name: string;
@@ -42,6 +43,7 @@ const getContributorLabel = (item: GalleryItemLike) => {
 };
 
 const getFavoriteCount = (item: GalleryItemLike) => item.favorite_count ?? item.favoriteCount ?? 0;
+const getPreviewUrl = (item: GalleryItemLike) => getGalleryThumbUrl(item.image_url, item.width, 1280);
 ---
 
 <Modal id="gallery-item-modal" title="" class="gallery-item-modal" ariaLabel="Gallery item detail">
@@ -60,7 +62,7 @@ const getFavoriteCount = (item: GalleryItemLike) => item.favorite_count ?? item.
           hidden
         >
           <section class="gallery-item-modal__media" aria-label={item.title || 'Gallery image'}>
-            <img data-gallery-modal-image src={item.image_url} alt={item.title || 'Gallery image'} loading="lazy" />
+            <img data-gallery-modal-image src={getPreviewUrl(item)} alt={item.title || 'Gallery image'} loading="lazy" decoding="async" />
           </section>
           <section class="gallery-item-modal__details">
             <header class="gallery-item-modal__author">
